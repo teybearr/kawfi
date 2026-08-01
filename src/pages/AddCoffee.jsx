@@ -1,19 +1,15 @@
 import { useEffect, useState } from 'react';
 import { addLog, getAutocompleteData } from '../services/storage';
 
-function getCurrentDateTime() {
+function getCurrentDate() {
   const now = new Date();
   const offset = now.getTimezoneOffset();
   const local = new Date(now.getTime() - offset * 60000);
-  return {
-    date: local.toISOString().slice(0, 10),
-    time: local.toISOString().slice(11, 16),
-  };
+  return local.toISOString().slice(0, 10);
 }
 
 export default function AddCoffee({ navigate }) {
   const [date, setDate] = useState('');
-  const [time, setTime] = useState('');
   const [coffeeType, setCoffeeType] = useState('');
   const [shopName, setShopName] = useState('');
   const [suggestions, setSuggestions] = useState({ types: [], shops: [] });
@@ -21,9 +17,7 @@ export default function AddCoffee({ navigate }) {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    const { date: d, time: t } = getCurrentDateTime();
-    setDate(d);
-    setTime(t);
+    setDate(getCurrentDate());
 
     // Wrapped in an async loader so this keeps working unchanged once
     // getAutocompleteData() is backed by a real Supabase query.
@@ -47,7 +41,6 @@ export default function AddCoffee({ navigate }) {
     try {
       await addLog({
         date,
-        time,
         coffeeType: coffeeType.trim(),
         shopName: shopName.trim(),
       });
@@ -65,27 +58,15 @@ export default function AddCoffee({ navigate }) {
       <h2>add coffee</h2>
 
       <form onSubmit={handleSubmit} className="add-coffee-form">
-        <div className="form-row">
-          <label className="form-label">
-            Date
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              required
-            />
-          </label>
-
-          <label className="form-label">
-            Time
-            <input
-              type="time"
-              value={time}
-              onChange={(e) => setTime(e.target.value)}
-              required
-            />
-          </label>
-        </div>
+        <label className="form-label">
+          Date
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            required
+          />
+        </label>
 
         <label className="form-label">
           Coffee type

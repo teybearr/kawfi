@@ -26,7 +26,6 @@ function mapRow(row) {
   return {
     id: row.id,
     date: row.log_date,
-    time: row.log_time,
     coffeeType: row.coffee_type,
     shopName: row.shop_name,
     icon: row.icon,
@@ -54,13 +53,12 @@ export async function getLogs() {
 
 /**
  * Inserts a new log, auto-assigning an icon, then returns the refreshed list.
- * @param {{date: string, time: string, coffeeType: string, shopName: string}} entry
+ * @param {{date: string, coffeeType: string, shopName: string}} entry
  * @returns {Promise<Array<Object>>} the updated, sorted list of logs
  */
 export async function addLog(entry) {
   const { error } = await supabase.from(TABLE).insert({
     log_date: entry.date,
-    log_time: entry.time,
     coffee_type: entry.coffeeType,
     shop_name: entry.shopName,
     icon: assignIcon(entry.coffeeType),

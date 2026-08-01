@@ -15,19 +15,13 @@ export default function Navbar({ currentPage, setCurrentPage }) {
       </button>
 
       <button
-        className={`nav-btn ${currentPage === 'history' ? 'active' : ''}`}
-        onClick={() => setCurrentPage('history')}
-      >
-        📜
-      </button>
-
-      <button
         className={`nav-btn ${currentPage === 'stats' ? 'active' : ''}`}
         onClick={() => setCurrentPage('stats')}
       >
         📊
       </button>
 
+      {/* Positioned absolutely (see .fab-btn) so it stays centered */}
       <button
         className="fab-btn"
         onClick={() => setCurrentPage('add')}

@@ -79,7 +79,6 @@ export default function Home() {
         <ul className="activity-feed">
           {todaysLogs.map((log) => (
             <li key={log.id} className="activity-item">
-              <span className="activity-time">{log.time}</span>
               <span className="activity-type">{log.coffeeType}</span>
               <span className="activity-shop">{log.shopName}</span>
               <button
