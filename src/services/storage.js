@@ -109,6 +109,33 @@ export async function calculateStreak() {
 }
 
 /**
+ * Updates an existing log's editable fields (date, coffeeType, shopName),
+ * re-assigning the icon if coffeeType changes, then returns the refreshed list.
+ * Only the fields present in `updates` are changed.
+ * @param {string} id
+ * @param {{date?: string, coffeeType?: string, shopName?: string}} updates
+ * @returns {Promise<Array<Object>>} the updated, sorted list of logs
+ */
+export async function updateLog(id, updates) {
+  const patch = {};
+  if (updates.date !== undefined) patch.log_date = updates.date;
+  if (updates.coffeeType !== undefined) {
+    patch.coffee_type = updates.coffeeType;
+    patch.icon = assignIcon(updates.coffeeType);
+  }
+  if (updates.shopName !== undefined) patch.shop_name = updates.shopName;
+
+  const { error } = await supabase.from(TABLE).update(patch).eq('id', id);
+
+  if (error) {
+    console.error('Failed to update coffee log:', error);
+    throw error;
+  }
+
+  return getLogs();
+}
+
+/**
  * Deletes a log by id, then returns the refreshed list.
  * @param {string} id
  * @returns {Promise<Array<Object>>} the updated, sorted list of logs

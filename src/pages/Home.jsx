@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { getLogs, calculateStreak, deleteLog } from '../services/storage';
+import { getLogs, calculateStreak, deleteLog, updateLog } from '../services/storage';
 import StatCard from '../components/StatCard';
+import LogItem from '../components/LogItem';
 
 function getTodayString() {
   const now = new Date();
@@ -45,6 +46,12 @@ export default function Home() {
     }
   }
 
+  async function handleUpdate(id, updates) {
+    const updatedLogs = await updateLog(id, updates);
+    setLogs(updatedLogs);
+    setStreak(await calculateStreak());
+  }
+
   const currentYear = new Date().getFullYear();
   const yearlyTotal = logs.filter(
     (log) => new Date(`${log.date}T00:00:00`).getFullYear() === currentYear
@@ -56,7 +63,7 @@ export default function Home() {
   if (loading) {
     return (
       <div className="page">
-        <p className="empty-state">Loading your coffee history...</p>
+        <p className="empty-state">Loading your kawfi history...</p>
       </div>
     );
   }
@@ -74,24 +81,21 @@ export default function Home() {
 
       <h3>Today's Coffee</h3>
       {todaysLogs.length === 0 ? (
-        <p className="empty-state">No coffee logged yet today — go get one! ☕</p>
+        <p className="empty-state">No caffeine yet today! Time for a brew break? ☕</p>
       ) : (
-        <ul className="activity-feed">
-          {todaysLogs.map((log) => (
-            <li key={log.id} className="activity-item">
-              <span className="activity-type">{log.coffeeType}</span>
-              <span className="activity-shop">{log.shopName}</span>
-              <button
-                className="delete-btn"
-                onClick={() => handleDelete(log.id)}
-                disabled={deletingId === log.id}
-                aria-label="Delete this log"
-              >
-                {deletingId === log.id ? '...' : '✕'}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className="log-card">
+          <ul className="activity-feed">
+            {todaysLogs.map((log) => (
+              <LogItem
+                key={log.id}
+                log={log}
+                onDelete={handleDelete}
+                onUpdate={handleUpdate}
+                deleting={deletingId === log.id}
+              />
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   );

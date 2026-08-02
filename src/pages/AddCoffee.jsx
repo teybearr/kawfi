@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { addLog, getAutocompleteData } from '../services/storage';
+import ComboBoxField from '../components/ComboBoxField';
 
 function getCurrentDate() {
   const now = new Date();
@@ -55,7 +56,7 @@ export default function AddCoffee({ navigate }) {
 
   return (
     <div className="page">
-      <h2>add coffee</h2>
+      <h2>add kawfi</h2>
 
       <form onSubmit={handleSubmit} className="add-coffee-form">
         <label className="form-label">
@@ -68,55 +69,23 @@ export default function AddCoffee({ navigate }) {
           />
         </label>
 
-        <label className="form-label">
-          Coffee type
-          <input
-            type="text"
-            placeholder="e.g. Iced Spanish Latte"
-            value={coffeeType}
-            onChange={(e) => setCoffeeType(e.target.value)}
-          />
-        </label>
+        <ComboBoxField
+          label="Coffee type"
+          placeholder="What'd u drink? e.g., Iced Spanish Latte"
+          value={coffeeType}
+          onChange={setCoffeeType}
+          options={suggestions.types}
+          chipLabel="Recent picks"
+        />
 
-        {suggestions.types.length > 0 && (
-          <div className="pill-row">
-            {suggestions.types.map((type) => (
-              <button
-                type="button"
-                key={type}
-                className={`pill ${coffeeType === type ? 'pill-active' : ''}`}
-                onClick={() => setCoffeeType(type)}
-              >
-                {type}
-              </button>
-            ))}
-          </div>
-        )}
-
-        <label className="form-label">
-          Shop name
-          <input
-            type="text"
-            placeholder="e.g. Percent Coffee"
-            value={shopName}
-            onChange={(e) => setShopName(e.target.value)}
-          />
-        </label>
-
-        {suggestions.shops.length > 0 && (
-          <div className="pill-row">
-            {suggestions.shops.map((shop) => (
-              <button
-                type="button"
-                key={shop}
-                className={`pill ${shopName === shop ? 'pill-active' : ''}`}
-                onClick={() => setShopName(shop)}
-              >
-                {shop}
-              </button>
-            ))}
-          </div>
-        )}
+        <ComboBoxField
+          label="Shop name"
+          placeholder="Where did u get it? e.g., Merrylane"
+          value={shopName}
+          onChange={setShopName}
+          options={suggestions.shops}
+          chipLabel="Recent spots"
+        />
 
         {error && <p className="form-error">{error}</p>}
 

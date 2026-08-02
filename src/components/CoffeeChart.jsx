@@ -1,16 +1,24 @@
+import { useState } from 'react';
+
 const COLORS = [
-  '#ff8fc7', '#ffb6d9', '#c77dff', '#7dc4ff',
-  '#7dffcf', '#ffd97d', '#ff7d7d', '#a0a0ff',
+  'var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)',
+  'var(--chart-5)', 'var(--chart-6)', 'var(--chart-7)', 'var(--chart-8)',
 ];
+
+const LEGEND_LIMIT = 6;
 
 /**
  * Custom SVG donut chart. data: [{ label, count }]
+ * Renders the full arc breakdown, plus a legend limited to the top
+ * LEGEND_LIMIT items with a "See full list" accordion for the rest.
  */
 export function DonutChart({ data }) {
   const total = data.reduce((sum, d) => sum + d.count, 0);
   const radius = 60;
   const strokeWidth = 24;
   const circumference = 2 * Math.PI * radius;
+
+  const [expanded, setExpanded] = useState(false);
 
   let offsetAccum = 0;
   const segments = data.map((d, i) => {
@@ -27,37 +35,53 @@ export function DonutChart({ data }) {
     return segment;
   });
 
-  return (
-    <div className="donut-chart-wrap">
-      <svg viewBox="0 0 160 160" width="160" height="160">
-        <g transform="rotate(-90 80 80)">
-          {segments.map((s) => (
-            <circle
-              key={s.key}
-              cx="80"
-              cy="80"
-              r={radius}
-              fill="none"
-              stroke={s.color}
-              strokeWidth={strokeWidth}
-              strokeDasharray={`${s.dash} ${s.gap}`}
-              strokeDashoffset={s.offset}
-            />
-          ))}
-        </g>
-        <text x="80" y="80" textAnchor="middle" dominantBaseline="middle" className="donut-center-text">
-          {total}
-        </text>
-      </svg>
+  const visibleData = expanded ? data : data.slice(0, LEGEND_LIMIT);
+  const hiddenCount = data.length - LEGEND_LIMIT;
 
-      <ul className="donut-legend">
-        {data.map((d, i) => (
-          <li key={d.label}>
+  return (
+    <div>
+      <div className="donut-chart-wrap">
+        <svg viewBox="0 0 160 160" width="160" height="160">
+          <g transform="rotate(-90 80 80)">
+            {segments.map((s) => (
+              <circle
+                key={s.key}
+                cx="80"
+                cy="80"
+                r={radius}
+                fill="none"
+                stroke={s.color}
+                strokeWidth={strokeWidth}
+                strokeDasharray={`${s.dash} ${s.gap}`}
+                strokeDashoffset={s.offset}
+              />
+            ))}
+          </g>
+          <text x="80" y="80" textAnchor="middle" dominantBaseline="middle" className="donut-center-text">
+            {total}
+          </text>
+        </svg>
+      </div>
+
+      <div className="legend-grid">
+        {visibleData.map((d, i) => (
+          <div className="legend-card" key={d.label}>
             <span className="legend-swatch" style={{ background: COLORS[i % COLORS.length] }} />
-            {d.label} <span className="legend-count">({d.count})</span>
-          </li>
+            <span className="legend-name">{d.label}</span>
+            <span className="legend-count">{d.count}</span>
+          </div>
         ))}
-      </ul>
+      </div>
+
+      {hiddenCount > 0 && (
+        <button
+          type="button"
+          className="legend-toggle"
+          onClick={() => setExpanded((e) => !e)}
+        >
+          {expanded ? 'Show less' : `See full list (+${hiddenCount} more)`}
+        </button>
+      )}
     </div>
   );
 }

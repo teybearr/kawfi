@@ -1,16 +1,23 @@
 import { useEffect, useState } from 'react';
-import { getLogs, deleteLog } from '../services/storage';
+import { getLogs, deleteLog, updateLog } from '../services/storage';
 import { DonutChart, MonthlyBarChart } from '../components/CoffeeChart';
+import LogItem from '../components/LogItem';
 
 const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 function formatDateHeading(dateStr) {
   const date = new Date(`${dateStr}T00:00:00`);
-  return date.toLocaleDateString(undefined, {
+  const monthDay = date.toLocaleDateString(undefined, {
     month: 'short',
     day: 'numeric',
-    year: 'numeric',
   });
+  const weekday = date.toLocaleDateString(undefined, { weekday: 'long' });
+
+  // Only call out the year when it isn't the current one, to keep the
+  // common case ("May 21 · Thursday") clean without losing clarity
+  // for older entries.
+  const isCurrentYear = date.getFullYear() === new Date().getFullYear();
+  return isCurrentYear ? `${monthDay} · ${weekday}` : `${monthDay}, ${date.getFullYear()} · ${weekday}`;
 }
 
 export default function Stats() {
@@ -44,10 +51,15 @@ export default function Stats() {
     }
   }
 
+  async function handleUpdate(id, updates) {
+    const updated = await updateLog(id, updates);
+    setLogs(updated);
+  }
+
   if (loading) {
     return (
       <div className="page">
-        <p className="empty-state">Crunching your coffee stats...</p>
+        <p className="empty-state">Brewing up your stats...</p>
       </div>
     );
   }
@@ -56,7 +68,7 @@ export default function Stats() {
     return (
       <div className="page">
         <h2>your kawfi stats</h2>
-        <p className="empty-state">Log a coffee to see your stats here! ☕</p>
+        <p className="empty-state">No sips tracked yet — log your first kawfi to see stats here! ☕</p>
       </div>
     );
   }
@@ -118,22 +130,17 @@ export default function Stats() {
       <h3>All Coffee Logs</h3>
       <p className="log-count">{logs.length} total logs</p>
       {groups.map((group) => (
-        <div key={group.date} className="history-group">
+        <div key={group.date} className="history-group log-card">
           <h4 className="history-date">{formatDateHeading(group.date)}</h4>
           <ul className="activity-feed">
             {group.items.map((log) => (
-              <li key={log.id} className="activity-item">
-                <span className="activity-type">{log.coffeeType}</span>
-                <span className="activity-shop">{log.shopName}</span>
-                <button
-                  className="delete-btn"
-                  onClick={() => handleDelete(log.id)}
-                  disabled={deletingId === log.id}
-                  aria-label="Delete this log"
-                >
-                  {deletingId === log.id ? '...' : '✕'}
-                </button>
-              </li>
+              <LogItem
+                key={log.id}
+                log={log}
+                onDelete={handleDelete}
+                onUpdate={handleUpdate}
+                deleting={deletingId === log.id}
+              />
             ))}
           </ul>
         </div>
