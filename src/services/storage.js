@@ -158,7 +158,7 @@ export async function deleteLog(id) {
  */
 export async function getAutocompleteData() {
   const logs = await getLogs();
-  const types = [...new Set(logs.map((log) => log.coffeeType).filter(Boolean))].sort();
-  const shops = [...new Set(logs.map((log) => log.shopName).filter(Boolean))].sort();
+  const types = [...new Set(logs.map((log) => log.coffeeType).filter(Boolean))];
+  const shops = [...new Set(logs.map((log) => log.shopName).filter(Boolean))];
   return { types, shops };
 }

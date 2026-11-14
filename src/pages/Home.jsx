@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { getLogs, calculateStreak, deleteLog, updateLog } from '../services/storage';
+import { getLogs } from '../services/storage';
 import StatCard from '../components/StatCard';
-import LogItem from '../components/LogItem';
+import { CupIcon, HeartIcon } from '../components/Icons';
 
 function getTodayString() {
   const now = new Date();
@@ -10,63 +10,63 @@ function getTodayString() {
   return local.toISOString().slice(0, 10);
 }
 
-export default function Home() {
+function formatShortDate(dateStr, withWeekday = false) {
+  const d = new Date(`${dateStr}T00:00:00`);
+  const md = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  if (withWeekday) {
+    return `${d.toLocaleDateString(undefined, { weekday: 'short' })}, ${md}`;
+  }
+  return d.getFullYear() === new Date().getFullYear() ? md : `${md}, ${d.getFullYear()}`;
+}
+
+function daysBetween(fromStr, toStr) {
+  const ms = new Date(`${toStr}T00:00:00`) - new Date(`${fromStr}T00:00:00`);
+  return Math.max(0, Math.round(ms / 86400000));
+}
+
+export default function Home({ onLogUsual }) {
   const [logs, setLogs] = useState([]);
-  const [streak, setStreak] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [deletingId, setDeletingId] = useState(null);
 
   useEffect(() => {
+    async function load() {
+      setLogs(await getLogs());
+      setLoading(false);
+    }
     load();
   }, []);
-
-  async function load() {
-    const [fetchedLogs, currentStreak] = await Promise.all([
-      getLogs(),
-      calculateStreak(),
-    ]);
-    setLogs(fetchedLogs);
-    setStreak(currentStreak);
-    setLoading(false);
-  }
-
-  async function handleDelete(id) {
-    const confirmed = window.confirm('Delete this coffee log?');
-    if (!confirmed) return;
-
-    setDeletingId(id);
-    try {
-      const updatedLogs = await deleteLog(id);
-      setLogs(updatedLogs);
-      setStreak(await calculateStreak());
-    } catch (err) {
-      console.error('Failed to delete log:', err);
-    } finally {
-      setDeletingId(null);
-    }
-  }
-
-  async function handleUpdate(id, updates) {
-    const updatedLogs = await updateLog(id, updates);
-    setLogs(updatedLogs);
-    setStreak(await calculateStreak());
-  }
-
-  const currentYear = new Date().getFullYear();
-  const yearlyTotal = logs.filter(
-    (log) => new Date(`${log.date}T00:00:00`).getFullYear() === currentYear
-  ).length;
-
-  const today = getTodayString();
-  const todaysLogs = logs.filter((log) => log.date === today);
 
   if (loading) {
     return (
       <div className="page">
-        <p className="empty-state">Loading your kawfi history...</p>
+        <p className="empty-state">brewing your kawfi history...</p>
       </div>
     );
   }
+
+  const today = getTodayString();
+  const currentYear = new Date().getFullYear();
+  const todaysLogs = logs.filter((log) => log.date === today);
+  const yearlyTotal = logs.filter(
+    (log) => new Date(`${log.date}T00:00:00`).getFullYear() === currentYear
+  ).length;
+
+  // Most recent log by date (ties keep getLogs() order, newest first)
+  const lastLog = logs.reduce(
+    (best, log) => (!best || log.date > best.date ? log : best),
+    null
+  );
+  const daysWithout = lastLog ? daysBetween(lastLog.date, today) : null;
+
+  // Most common coffee type, for the "log my usual" chip
+  const typeCounts = {};
+  for (const log of logs) {
+    typeCounts[log.coffeeType] = (typeCounts[log.coffeeType] || 0) + 1;
+  }
+  const usual = Object.entries(typeCounts).sort((a, b) => b[1] - a[1])[0]?.[0];
+
+  const gapHint =
+    daysWithout === null ? '' : daysWithout === 0 ? 'fully caffeinated!' : 'miss u, kawfi';
 
   return (
     <div className="page">
@@ -75,27 +75,60 @@ export default function Home() {
       <hr />
 
       <div className="stats-row">
-        <StatCard label="Day Streak" value={streak} />
-        <StatCard label={`${currentYear} Total`} value={yearlyTotal} />
+        <StatCard
+          icon={<CupIcon />}
+          label="days without coffee"
+          value={daysWithout ?? '–'}
+          hint={gapHint}
+        />
+        <StatCard icon={<HeartIcon />} label={`${currentYear} total`} value={yearlyTotal} />
       </div>
 
-      <h3>Today's Coffee</h3>
-      {todaysLogs.length === 0 ? (
-        <p className="empty-state">No caffeine yet today! Time for a brew break? ☕</p>
-      ) : (
-        <div className="log-card">
-          <ul className="activity-feed">
-            {todaysLogs.map((log) => (
-              <LogItem
-                key={log.id}
-                log={log}
-                onDelete={handleDelete}
-                onUpdate={handleUpdate}
-                deleting={deletingId === log.id}
-              />
-            ))}
-          </ul>
-        </div>
+      <div className="ticket-wrap">
+        <section className="ticket" aria-label="Coffee of the day">
+          <header className="ticket-head">
+            <span className="ticket-title">coffee of the day</span>
+            <span className="ticket-date">{formatShortDate(today, true)}</span>
+          </header>
+
+          <div className="ticket-body">
+            {todaysLogs.length > 0 ? (
+              <ul className="ticket-list">
+                {todaysLogs.map((log) => (
+                  <li key={log.id} className="ticket-item">
+                    <span className="ticket-item-type">{log.coffeeType}</span>
+                    <span className="ticket-item-shop">{log.shopName}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="ticket-empty">
+                <p className="ticket-empty-title">no kawfi yet today !!</p>
+                {lastLog && (
+                  <p className="ticket-empty-last">
+                    u last had {lastLog.coffeeType} at {lastLog.shopName} on{' '}
+                    {formatShortDate(lastLog.date)}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
+          <footer className="ticket-foot">
+            {todaysLogs.length > 0
+              ? `${todaysLogs.length} ${todaysLogs.length === 1 ? 'cup' : 'cups'} · thank u, come again ♡`
+              : 'thank u, come again ♡'}
+          </footer>
+        </section>
+      </div>
+
+      {usual && (
+        <button type="button" className="usual-chip" onClick={() => onLogUsual?.(usual)}>
+          <CupIcon width={18} height={18} />
+          <span className="usual-text">
+            log my usual: <strong>{usual}</strong>
+          </span>
+        </button>
       )}
     </div>
   );
